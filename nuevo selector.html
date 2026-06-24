@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dimensionamiento Ingersoll Rand - Ingeniería Oficial</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background-color: #0F172A; color: #1E293B; padding: 20px; display: flex; justify-content: center; }
+        .container { background: white; border-radius: 12px; width: 100%; max-width: 650px; padding: 30px; border-top: 8px solid #E31B23; box-shadow: 0 10px 15px rgba(0,0,0,0.3); box-sizing: border-box; }
+        h1 { text-align: center; margin-bottom: 5px; color: #222; font-size: 24px; }
+        .subtitle { text-align: center; color: #64748B; font-size: 13px; margin-bottom: 25px; }
+        .section-title { font-size: 12px; text-transform: uppercase; color: #E31B23; font-weight: bold; margin-top: 20px; margin-bottom: 10px; border-bottom: 1px solid #E2E8F0; padding-bottom: 3px; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; font-weight: bold; margin-bottom: 5px; font-size: 13px; color: #334155; }
+        input, select { width: 100%; padding: 10px; border: 1px solid #CBD5E1; border-radius: 6px; box-sizing: border-box; background: #F8FAFC; font-size: 14px; }
+        input:focus, select:focus { border-color: #E31B23; outline: none; background: white; }
+        .checkbox-group { background: #F8FAFC; padding: 12px; border: 1px solid #E2E8F0; border-radius: 6px; margin-bottom: 15px; display: flex; align-items: center; gap: 10px; }
+        .checkbox-group input { width: auto; }
+        button { width: 100%; background: #222; color: white; border: none; padding: 14px; font-size: 16px; font-weight: bold; border-radius: 6px; cursor: pointer; margin-top: 10px; }
+        button:hover { background: #E31B23; }
+        .result-box { margin-top: 25px; padding: 20px; border-radius: 8px; background: #FFFDF5; border-left: 6px solid #E31B23; display: none; }
+        .result-item { margin-bottom: 15px; padding-bottom: 10px; border-bottom: 1px dashed #E2E8F0; }
+        .result-label { font-size: 11px; text-transform: uppercase; color: #64748B; font-weight: bold; }
+        .result-value { font-size: 18px; font-weight: bold; color: #0F172A; margin-top: 3px; }
+        .metrics-summary { font-size: 12px; color: #475569; background: #F1F5F9; padding: 12px; border-radius: 6px; margin-top: 15px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Dimensionamiento Ingersoll Rand</h1>
+    <div class="subtitle">Simulador Técnico Comercial de Planta</div>
+    
+    <div class="section-title">Condiciones Geográficas y de Red</div>
+    <div class="grid-2">
+        <div class="form-group">
+            <label>Ubicación / Ciudad:</label>
+            <select id="altitud">
+                <option value="0">Costa Caribe (0m)</option>
+                <option value="75">Barrancabermeja (75m)</option>
+                <option value="959" selected>Bucaramanga (959m)</option>
+                <option value="1018">Cali (1,018m)</option>
+                <option value="1495">Medellín (1,495m)</option>
+                <option value="2640">Bogotá (2,640m)</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label>Presión Requerida (PSI):</label>
+            <input type="number" id="psi" value="110" min="30" max="250">
+        </div>
+    </div>
+
+    <div class="grid-2">
+        <div class="form-group">
+            <label>Voltaje Disponible:</label>
+            <select id="voltaje">
+                <option value="440V/3F/60Hz">440V / Trifásico / 60Hz</option>
+                <option value="220V/3F/60Hz">220V / Trifásico / 60Hz</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label>Tecnología del Compresor:</label>
+            <select id="tecnologia" onchange="alternarCamposTecnologia()">
+                <option value="tornillo" selected>Tornillo Rotativo (Industrial Continuo)</option>
+                <option value="piston">Pistón / Reciprocante (Tipo 30)</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="form-group">
+        <label>Tipo de Lubricación (Pureza del Aire):</label>
+        <select id="lubricacion">
+            <option value="lubricado">Lubricado por Aceite (Estándar Industrial)</option>
+            <option value="oilfree" selected>Libre de Aceite (Oil-Free / Clase 0 Certificado)</option>
+        </select>
+    </div>
+
+    <div class="section-title">Demanda de Aire y Configuración del Motor</div>
+    <div class="form-group">
+        <label>Caudal Requerido (CFM):</label>
+        <input type="number" id="cfmInput" value="1000" min="1">
+    </div>
+
+    <div class="form-group" id="contenedorRegulacion">
+        <label>Regulación del Motor:</label>
+        <select id="tipoMotor">
+            <option value="fixed">Velocidad Fija (Fixed Speed)</option>
+            <option value="vsd" selected>Velocidad Variable (VSD)</option>
+        </select>
+    </div>
+
+    <div class="section-title">Opciones de Eficiencia y Secado</div>
+    <div class="checkbox-group" id="contenedorEficiencia">
+        <input type="checkbox" id="highEff" checked>
+        <label style="margin:0; font-weight:normal;">Alta Eficiencia (Gama Premium / Serie ie / E)</label>
+    </div>
+
+    <div class="checkbox-group">
+        <input type="checkbox" id="integratedDryer">
+        <label style="margin:0; font-weight:normal;">Solicitar Secador Integrado TAS (Disponible hasta 100 HP)</label>
+    </div>
+
+    <button onclick="calcularEquipos()">Calcular Configuración de Ingeniería</button>
+
+    <div id="resultado" class="result-box">
+        <div class="result-item">
+            <div class="result-label" style="color: #E31B23;">Compresor Recomendado Exacto</div>
+            <div id="resCompresor" class="result-value">-</div>
+        </div>
+        <div class="result-item">
+            <div class="result-label" style="color: #D97706;">Módulo de Secado Recomendado</div>
+            <div id="resSecador" class="result-value">-</div>
+        </div>
+        <div class="result-item" style="border:none; margin:0; padding:0;">
+            <div class="result-label" style="color: #059669;">Filtración Oficial de Línea (F-Series)</div>
+            <div id="resFiltros" class="result-value">-</div>
+        </div>
+        
+        <div class="metrics-summary">
+            <div>Demanda Ingresada: <span id="mNeto" style="font-weight:bold;">-</span></div>
+            <div>Caudal Corregido por Altura: <span id="mDiseno" style="font-weight:bold;">-</span></div>
+        </div>
+    </div>
+</div>
+
+<script>
+function alternarCamposTecnologia() {
+    var tec = document.getElementById('tecnologia').value;
+    var reg = document.getElementById('contenedorRegulacion');
+    var eff = document.getElementById('contenedorEficiencia');
+    
+    if (tec === 'piston') {
+        reg.style.display = 'none';
+        eff.style.display = 'none';
+    } else {
+        reg.style.display = 'block';
+        eff.style.display = 'block';
+    }
+}
+
+function calcularEquipos() {
+    var cfmRequerido = parseFloat(document.getElementById('cfmInput').value) || 0;
+    var alt = parseFloat(document.getElementById('altitud').value) || 0;
+    var psiPlanta = parseFloat(document.getElementById('psi').value) || 100;
+    var volt = document.getElementById('voltaje').value;
+    var tec = document.getElementById('tecnologia').value;
+    var lub = document.getElementById('lubricacion').value;
+    var tipoMotor = document.getElementById('tipoMotor').value; 
+    var eff = document.getElementById('highEff').checked;
+    var intDryer = document.getElementById('integratedDryer').checked;
+
+    if (cfmRequerido <= 0) {
+        alert("Por favor ingrese un valor de Caudal (CFM) válido.");
+        return;
+    }
+
+    // --- ALGORITMO DE CORRECCIÓN POR ALTITUD REAL ---
+    var fAlt = 1 + ((alt / 300) * 0.02); 
+    var cfmDiseno = cfmRequerido * fAlt;
+
+    var hpComercial = 10;
+    var modeloComp = "";
+    var modeloSec = "";
+
+    // ==========================================
+    // ESCENARIO A: TECNOLOGÍA DE PISTÓN
+    // ==========================================
+    if (tec === "piston") {
+        if (cfmDiseno > 55) {
+            alert("Aviso: Los compresores de pistón comerciales manejan caudales de hasta ~50 CFM. Se aconseja pasar a tecnología de Tornillo Rotativo.");
+        }
+        var tipoPiston = (lub === "oilfree") ? " NL (No-Lubricated)" : "";
+
+        if (cfmDiseno <= 6) { hpComercial = 2; modeloComp = "Ingersoll Rand T30 Modelo 2340 (2 HP)" + tipoPiston; }
+        else if (cfmDiseno <= 12) { hpComercial = 3; modeloComp = "Ingersoll Rand T30 Modelo 2475 (3 HP)" + tipoPiston; }
+        else if (cfmDiseno <= 18) { hpComercial = 5; modeloComp = "Ingersoll Rand T30 Modelo 2475 (5 HP)" + tipoPiston; }
+        else if (cfmDiseno <= 26) { hpComercial = 7.5; modeloComp = "Ingersoll Rand T30 Modelo 2545 (7.5 HP)" + tipoPiston; }
+        else if (cfmDiseno <= 36) { hpComercial = 10; modeloComp = "Ingersoll Rand T30 Modelo 7100 (10 HP)" + tipoPiston; }
+        else { hpComercial = 15; modeloComp = "Ingersoll Rand T30 Modelo 15T (15 HP)" + tipoPiston; }
+        
+        modeloComp += " [" + volt + "]";
+        modeloSec = intDryer ? "Módulo refrigerativo compacto acoplado sobre tanque" : "Secador sugerido independiente: Ingersoll Rand D12IN-A";
+    } 
+    // ==========================================
+    // ESCENARIO B: TECNOLOGÍA DE TORNILLO ROTATIVO
+    // ==========================================
+    else {
+        // MATRIZ ACTUALIZADA PARA EMITIR NOMENCLATURAS MODERNAS "SERIE E"
+        if (cfmDiseno <= 25) { hpComercial = 5; }
+        else if (cfmDiseno <= 45) { hpComercial = 10; }
+        else if (cfmDiseno <= 70) { hpComercial = 15; }
+        else if (cfmDiseno <= 115) { hpComercial = 25; }
+        else if (cfmDiseno <= 185) { hpComercial = 40; }
+        else if (cfmDiseno <= 255) { hpComercial = 50; }
+        else if (cfmDiseno <= 395) { hpComercial = 75; } 
+        else if (cfmDiseno <= 545) { hpComercial = 100; } 
+        else if (cfmDiseno <= 685) { hpComercial = 125; } 
+        else if (cfmDiseno <= 860) { hpComercial = 160; } 
+        else if (cfmDiseno <= 1150) { hpComercial = 200; } // Bucaramanga (1,064 CFM de diseño) entra aquí de forma limpia
+        else { hpComercial = 250; }
+
+        // Mapeo comercial de nombres de la línea
+        var identificadorModelo = hpComercial;
+        if (hpComercial === 40) identificadorModelo = "30";
+        if (hpComercial === 50) identificadorModelo = "37";
+        if (hpComercial === 75) identificadorModelo = "55";
+        if (hpComercial === 100) identificadorModelo = "75";  
+        if (hpComercial === 125) identificadorModelo = "90";  
+        if (hpComercial === 160) identificadorModelo = "110"; 
+        if (hpComercial === 200) identificadorModelo = "200"; // Asegura el escalonamiento correcto a bloque 200
+        if (hpComercial === 250) identificadorModelo = "250";
+
+        if (lub === "oilfree") {
+            // Salida Oficial para Línea Libre de Aceite (Serie E Moderna)
+            if (tipoMotor === "vsd") {
+                modeloComp = "Serie E" + identificadorModelo + "n VSD (Tornillo Oil-Free Clase 0)";
+            } else {
+                modeloComp = "Serie E" + identificadorModelo + (eff ? "i-E (Alta Eficiencia Oil-Free)" : "i (Sierra/E-Series)");
+            }
+        } else {
+            // Salida Oficial para Línea Lubricada (Serie RS)
+            if (tipoMotor === "vsd") {
+                modeloComp = "RS" + identificadorModelo + "n VSD " + (eff ? "Extreme" : "Estándar");
+            } else {
+                var sufijoFijo = eff ? "ie" : "i";
+                modeloComp = "RS" + identificadorModelo + sufijoFijo;
+            }
+        }
+        
+        modeloComp += " @ " + psiPlanta + " PSI [" + volt + "]";
+
+        // Lógica de validación del secador TAS
+        if (intDryer && hpComercial <= 100) {
+            modeloComp += " TAS (Total Air System)";
+            modeloSec = "Módulo TAS Refrigerativo integrado de fábrica";
+        } else {
+            if (intDryer && hpComercial > 100) {
+                alert("Nota de ingeniería: Para potencias de " + hpComercial + " HP (Serie E / RS superiores), se utiliza Secador Independiente por redundancia térmica de planta.");
+            }
+            
+            var flowSecador = cfmDiseno * 1.15;
+            if (flowSecador <= 20) modeloSec = "Ingersoll Rand D12IN-A";
+            else if (flowSecador <= 55) modeloSec = "Ingersoll Rand D55IN-A";
+            else if (flowSecador <= 110) modeloSec = "Ingersoll Rand D108IN-A";
+            else if (flowSecador <= 190) modeloSec = "Ingersoll Rand D180IN-A";
+            else if (flowSecador <= 350) modeloSec = "Ingersoll Rand D300IN-A";
+            else if (flowSecador <= 590) modeloSec = "Ingersoll Rand D540IN-A";
+            else if (flowSecador <= 750) modeloSec = "Ingersoll Rand D720IN-A";
+            else if (flowSecador <= 1150) modeloSec = "Ingersoll Rand D1140IN-A"; 
+            else modeloSec = "Ingersoll Rand D1410IN-A";
+        }
+    }
+
+    // --- DIMENSIONAMIENTO DE FILTROS ---
+    var fBase = "FA50";
+    if (cfmDiseno <= 25) fBase = "FA25";
+    else if (cfmDiseno <= 50) fBase = "FA50";
+    else if (cfmDiseno <= 85) fBase = "FA85";
+    else if (cfmDiseno <= 135) fBase = "FA135";
+    else if (cfmDiseno <= 210) fBase = "FA210";
+    else if (cfmDiseno <= 330) fBase = "FA330";
+    else if (cfmDiseno <= 510) fBase = "FA510";
+    else if (cfmDiseno <= 850) fBase = "FA850";
+    else fBase = "FA1300"; 
+
+    var filtrosOut = "";
+    if (lub === "oilfree") {
+        filtrosOut = "Filtro de Partículas: " + fBase + "G (1 Micrón). El equipo entrega Aire Puro Clase 0 Certificado.";
+    } else {
+        filtrosOut = "Pre-Filtro: " + fBase + "G (1 Micrón) + Post-Filtro: " + fBase + "H (Coalescente 0.01 Micrones)";
+    }
+
+    // --- RENDERIZAR EN PANTALLA ---
+    document.getElementById('resCompresor').innerText = modeloComp;
+    document.getElementById('resSecador').innerText = modeloSec;
+    document.getElementById('resFiltros').innerText = filtrosOut;
+    
+    document.getElementById('mNeto').innerText = cfmRequerido + " CFM";
+    document.getElementById('mDiseno').innerText = cfmDiseno.toFixed(1) + " CFM";
+    
+    document.getElementById('resultado').style.display = 'block';
+}
+</script>
+
+</body>
+</html>
